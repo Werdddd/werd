@@ -1,0 +1,148 @@
+.portrait {
+  position: relative;
+  overflow: hidden;
+}
+
+/* Both portraits are 2:3, taller than the card: anchor to the top so the
+   head (and the doom hood) is never cut; any excess comes off the bottom. */
+.image,
+.doomImage {
+  object-fit: cover;
+  object-position: center top;
+}
+
+/* — resting state: which portrait shows is just the theme — */
+.doom {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+:global([data-theme="doom"]) .doom {
+  opacity: 1;
+}
+
+.slices,
+.ghost,
+.glow {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* A few thin bands of the doom portrait, in its own colours, that tear
+   sideways. Each carries a hairline of green on its edges. */
+.slice {
+  position: absolute;
+  inset: 0;
+  clip-path: inset(var(--top) 0 var(--bottom) 0);
+}
+.slice::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  top: var(--top);
+  bottom: var(--bottom);
+  border-block: 1px solid rgba(62, 240, 138, 0.9);
+}
+.slice:nth-child(1) { --top: 14%; --bottom: 80%; --dx: -14px; }
+.slice:nth-child(2) { --top: 33%; --bottom: 62%; --dx: 20px; }
+.slice:nth-child(3) { --top: 52%; --bottom: 44%; --dx: -10px; }
+.slice:nth-child(4) { --top: 71%; --bottom: 22%; --dx: 16px; }
+
+/* Green chromatic ghost of the doom portrait, offset a few pixels. */
+.ghost {
+  mix-blend-mode: screen;
+  filter: brightness(0.8) sepia(1) hue-rotate(75deg) saturate(5);
+}
+
+/* Soft green inner glow that blooms on the final snap. */
+.glow {
+  box-shadow:
+    inset 0 0 0 1px rgba(62, 240, 138, 0.7),
+    inset 0 0 40px rgba(46, 230, 120, 0.45);
+}
+
+/* — capture glitch (data-glitch is set by HeroPortrait.tsx on a live theme
+   switch). "in" waits for the theme iris to reach the hero. Three hits,
+   then a clean snap. Every keyframe is a hard cut (steps), never a fade,
+   except the closing glow. — */
+.portrait[data-glitch="in"] .image  { animation: base-hit 900ms linear 300ms both; }
+.portrait[data-glitch="in"] .doom   { animation: doom-in 900ms linear 300ms both; }
+.portrait[data-glitch="in"] .slices { animation: tear-on 900ms linear 300ms both; }
+.portrait[data-glitch="in"] .slice  { animation: tear 900ms linear 300ms both; }
+.portrait[data-glitch="in"] .ghost  { animation: split 900ms linear 300ms both; }
+.portrait[data-glitch="in"] .glow   { animation: bloom 1000ms ease-out 760ms both; }
+
+.portrait[data-glitch="out"] .doom   { animation: doom-out 500ms linear both; }
+.portrait[data-glitch="out"] .slices { animation: tear-on 500ms linear both; }
+.portrait[data-glitch="out"] .slice  { animation: tear 500ms linear both; }
+.portrait[data-glitch="out"] .ghost  { animation: split 500ms linear both; }
+
+@keyframes doom-in {
+  0%   { opacity: 0; animation-timing-function: steps(1, end); }
+  10%  { opacity: 1; animation-timing-function: steps(1, end); }  /* hit 1 */
+  18%  { opacity: 0; animation-timing-function: steps(1, end); }
+  32%  { opacity: 1; animation-timing-function: steps(1, end); }  /* hit 2 */
+  40%  { opacity: 0; animation-timing-function: steps(1, end); }
+  52%  { opacity: 1; }                                            /* snap */
+  100% { opacity: 1; }
+}
+
+@keyframes doom-out {
+  0%   { opacity: 1; animation-timing-function: steps(1, end); }
+  20%  { opacity: 0; animation-timing-function: steps(1, end); }
+  34%  { opacity: 1; animation-timing-function: steps(1, end); }
+  50%  { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* The tear bands appear only on the hits. */
+@keyframes tear-on {
+  0%   { opacity: 0; animation-timing-function: steps(1, end); }
+  10%  { opacity: 1; animation-timing-function: steps(1, end); }
+  18%  { opacity: 0; animation-timing-function: steps(1, end); }
+  32%  { opacity: 1; animation-timing-function: steps(1, end); }
+  40%  { opacity: 0; animation-timing-function: steps(1, end); }
+  52%  { opacity: 1; animation-timing-function: steps(1, end); }
+  58%  { opacity: 0; }
+  100% { opacity: 0; }
+}
+
+/* Each hit throws the bands a different way, smaller each time. */
+@keyframes tear {
+  0%   { transform: none; animation-timing-function: steps(1, end); }
+  10%  { transform: translateX(var(--dx)); animation-timing-function: steps(1, end); }
+  32%  { transform: translateX(calc(var(--dx) * -0.6)); animation-timing-function: steps(1, end); }
+  52%  { transform: translateX(calc(var(--dx) * 0.3)); animation-timing-function: steps(1, end); }
+  58%  { transform: none; }
+  100% { transform: none; }
+}
+
+@keyframes split {
+  0%   { opacity: 0; transform: none; animation-timing-function: steps(1, end); }
+  10%  { opacity: 0.55; transform: translateX(5px); animation-timing-function: steps(1, end); }
+  18%  { opacity: 0; animation-timing-function: steps(1, end); }
+  32%  { opacity: 0.55; transform: translateX(-4px); animation-timing-function: steps(1, end); }
+  40%  { opacity: 0; animation-timing-function: steps(1, end); }
+  52%  { opacity: 0.4; transform: translateX(2px); animation-timing-function: steps(1, end); }
+  58%  { opacity: 0; transform: none; }
+  100% { opacity: 0; }
+}
+
+/* The original portrait jolts once, just before the first hit. */
+@keyframes base-hit {
+  0%   { transform: none; animation-timing-function: steps(1, end); }
+  4%   { transform: translateX(-3px); animation-timing-function: steps(1, end); }
+  10%  { transform: none; }
+  100% { transform: none; }
+}
+
+@keyframes bloom {
+  0%   { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .portrait[data-glitch] * { animation: none !important; }
+}

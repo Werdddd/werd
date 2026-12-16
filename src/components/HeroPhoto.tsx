@@ -2,7 +2,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { motion } from "motion/react";
-import { HeroSlideshow } from "./HeroSlideshow";
+import { HeroPortrait } from "./HeroPortrait";
 import { fadeUp } from "@/lib/motion";
 import styles from "./HeroPhoto.module.css";
 
@@ -33,6 +33,8 @@ export function HeroPhoto({ className }: { className?: string }) {
       <div className={styles.dashedCircle} aria-hidden />
       <div
         ref={cardRef}
+        // The Doomsday ritual seal is carved at this card's feet.
+        data-doom-anchor
         className={styles.card}
         onMouseMove={handleMouseMove}
         onMouseLeave={handleMouseLeave}
@@ -40,7 +42,7 @@ export function HeroPhoto({ className }: { className?: string }) {
       >
         <div className={styles.cardGlow} aria-hidden />
         <div className={styles.cardFrame}>
-          <HeroSlideshow className={styles.slideshow} plain />
+          <HeroPortrait className={styles.slideshow} />
         </div>
         <span className={`${styles.badge} ${styles.badgeAvailable}`}>
           <i className={styles.dot} aria-hidden />

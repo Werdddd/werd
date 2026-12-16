@@ -38,7 +38,7 @@ export default function RootLayout({
       <head>
         <script
           dangerouslySetInnerHTML={{
-            __html: `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"?"dark":"light";document.documentElement.setAttribute("data-theme",d)}catch(e){}})()`,
+            __html: `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||t==="doom"?t:"light";document.documentElement.setAttribute("data-theme",d)}catch(e){}})()`,
           }}
         />
       </head>

@@ -38,3 +38,61 @@
   background: var(--color-accent-100);
   color: var(--color-accent-800);
 }
+
+/* — Doomsday easter egg — */
+.button[data-mode="doom"][data-active] {
+  background: var(--color-accent-200);
+  color: var(--color-accent-700);
+  box-shadow: inset 0 0 10px color-mix(in srgb, var(--color-accent) 45%, transparent);
+}
+
+.toast {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  z-index: 1000;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  max-width: 300px;
+  padding: 14px 16px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-accent);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-accent) 25%, transparent),
+    0 0 28px color-mix(in srgb, var(--color-accent) 35%, transparent),
+    var(--shadow-lg);
+  cursor: pointer;
+  animation: toast-in 600ms cubic-bezier(0.22, 1, 0.36, 1) 2000ms both;
+}
+
+.toastKicker {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-accent);
+}
+
+.toastTitle {
+  font-family: var(--font-heading), system-ui, sans-serif;
+  font-weight: var(--font-heading-weight);
+  font-size: 20px;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.toastBody {
+  font-size: 12px;
+  color: color-mix(in srgb, var(--color-text) 65%, transparent);
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .toast { animation: none; }
+}

@@ -1,17 +1,30 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useRef, useState } from "react";
+import { createPortal, flushSync } from "react-dom";
 import styles from "./ThemeToggle.module.css";
+import { DoomRitual, DoomSeal } from "./DoomRitual";
 
-type ThemeMode = "light" | "dark";
+type ThemeMode = "light" | "dark" | "doom";
 
 const STORAGE_KEY = "theme";
+const UNLOCK_KEY = "doom-unlocked";
 
 const options: { mode: ThemeMode; label: string }[] = [
   { mode: "light", label: "Use light theme" },
   { mode: "dark", label: "Use dark theme" },
+  { mode: "doom", label: "Use Doomsday theme" },
 ];
+
+// Secret ways in: the Konami code, typing "doom", or rapid-tapping the
+// dark-theme button (for touch devices with no keyboard).
+const KONAMI = [
+  "arrowup", "arrowup", "arrowdown", "arrowdown",
+  "arrowleft", "arrowright", "arrowleft", "arrowright", "b", "a",
+];
+const SECRET_WORD = "doom";
+const TAPS_TO_UNLOCK = 5;
+const TAP_WINDOW_MS = 1500;
 
 function applyTheme(mode: ThemeMode) {
   document.documentElement.setAttribute("data-theme", mode);
@@ -29,13 +42,17 @@ function iris(cx: number, cy: number, radius: number, rotationDeg: number, blade
 }
 
 // Spins an aperture open from (x, y) to reveal the new theme, blades
-// unfurling and rotating like a lens iris. Falls back to an instant swap
-// where the View Transitions API or motion is unavailable.
-function revealThemeFrom(x: number, y: number) {
+// unfurling and rotating like a lens iris. Doomsday gets a slower, heavier
+// six-blade iris that twists further. Falls back to an instant swap where
+// the View Transitions API or motion is unavailable.
+function revealThemeFrom(x: number, y: number, next: ThemeMode) {
+  const doom = next === "doom";
+  const blades = doom ? 6 : 9;
   // Inflate past the exact corner distance: a polygon's flat edges fall
   // short of its own vertex radius, so a plain hypot() would clip corners.
+  // Fewer blades means flatter edges, so inflate more.
   const radius =
-    1.15 *
+    (doom ? 1.3 : 1.15) *
     Math.hypot(
       Math.max(x, window.innerWidth - x),
       Math.max(y, window.innerHeight - y)
@@ -43,11 +60,14 @@ function revealThemeFrom(x: number, y: number) {
 
   document.documentElement.animate(
     {
-      clipPath: [iris(x, y, 0, 0), iris(x, y, radius, 55)],
+      clipPath: [
+        iris(x, y, 0, 0, blades),
+        iris(x, y, radius, doom ? 150 : 55, blades),
+      ],
     },
     {
-      duration: 700,
-      easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+      duration: doom ? 1100 : 700,
+      easing: doom ? "cubic-bezier(0.7, 0, 0.2, 1)" : "cubic-bezier(0.22, 1, 0.36, 1)",
       pseudoElement: "::view-transition-new(root)",
     }
   );
@@ -60,8 +80,19 @@ function canAnimate() {
   );
 }
 
+// Briefly flags the document so globals.css can play the activation surge.
+function surge() {
+  const root = document.documentElement;
+  root.setAttribute("data-doom-surge", "");
+  window.setTimeout(() => root.removeAttribute("data-doom-surge"), 1400);
+}
+
 export function ThemeToggle() {
   const [mode, setMode] = useState<ThemeMode>("light");
+  const [unlocked, setUnlocked] = useState(false);
+  const [toast, setToast] = useState(false);
+  const [ritual, setRitual] = useState(false);
+  const taps = useRef<number[]>([]);
 
   // Read the persisted choice after mount only — the DOM's data-theme
   // attribute is already correct via the inline script in layout.tsx, this
@@ -69,12 +100,15 @@ export function ThemeToggle() {
   // a server/client render mismatch.
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
-    if (stored === "light" || stored === "dark") {
+    if (stored === "light" || stored === "dark" || stored === "doom") {
       setMode(stored);
+    }
+    if (stored === "doom" || localStorage.getItem(UNLOCK_KEY) === "1") {
+      setUnlocked(true);
     }
   }, []);
 
-  function selectMode(next: ThemeMode, event: React.MouseEvent<HTMLButtonElement>) {
+  function switchTo(next: ThemeMode, x: number, y: number) {
     localStorage.setItem(STORAGE_KEY, next);
 
     const current = document.documentElement.getAttribute("data-theme");
@@ -86,34 +120,130 @@ export function ThemeToggle() {
       return;
     }
 
-    const { clientX: x, clientY: y } = event;
     const transition = document.startViewTransition(() => {
       flushSync(() => setMode(next));
       applyTheme(next);
     });
-    transition.ready.then(() => revealThemeFrom(x, y));
+    transition.ready.then(() => revealThemeFrom(x, y, next));
+    if (next === "doom") transition.finished.then(surge);
   }
 
+  // Doomsday is never just switched on: a seal is carved into the floor
+  // first and the iris bursts out of it (see DoomRitual). Reduced-motion
+  // users and browsers without View Transitions get the plain swap.
+  function summon(x: number, y: number) {
+    if (!canAnimate()) {
+      switchTo("doom", x, y);
+      return;
+    }
+    if (document.documentElement.getAttribute("data-theme") === "doom") return;
+    setRitual(true);
+  }
+
+  // Kept in a ref so the global key listener always calls the latest
+  // closure without re-subscribing on every render.
+  const unlockRef = useRef<(x: number, y: number) => void>(() => {});
+  useEffect(() => {
+    unlockRef.current = (x, y) => {
+      localStorage.setItem(UNLOCK_KEY, "1");
+      setUnlocked(true);
+      setToast(true);
+      summon(x, y);
+    };
+  });
+
+  useEffect(() => {
+    let buffer: string[] = [];
+
+    function onKeyDown(event: KeyboardEvent) {
+      const target = event.target as HTMLElement | null;
+      if (
+        target &&
+        (target.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName))
+      ) {
+        return;
+      }
+      if (event.metaKey || event.ctrlKey || event.altKey) return;
+
+      buffer = [...buffer, event.key.toLowerCase()].slice(-KONAMI.length);
+
+      const konami = KONAMI.every((k, i) => buffer[i] === k);
+      const word = buffer.slice(-SECRET_WORD.length).join("") === SECRET_WORD;
+      if (konami || word) {
+        buffer = [];
+        unlockRef.current(window.innerWidth / 2, window.innerHeight / 2);
+      }
+    }
+
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, []);
+
+  useEffect(() => {
+    if (!toast) return;
+    const id = window.setTimeout(() => setToast(false), 4200);
+    return () => window.clearTimeout(id);
+  }, [toast]);
+
+  function onSelect(next: ThemeMode, event: React.MouseEvent<HTMLButtonElement>) {
+    const { clientX: x, clientY: y } = event;
+
+    if (next === "dark" && !unlocked) {
+      const now = event.timeStamp;
+      taps.current = [...taps.current, now].filter((t) => now - t < TAP_WINDOW_MS);
+      if (taps.current.length >= TAPS_TO_UNLOCK) {
+        taps.current = [];
+        unlockRef.current(x, y);
+        return;
+      }
+    }
+
+    if (next === "doom") summon(x, y);
+    else switchTo(next, x, y);
+  }
+
+  const visible = options.filter((o) => o.mode !== "doom" || unlocked);
+
   return (
-    <div className={styles.group} role="radiogroup" aria-label="Theme">
-      {options.map(({ mode: m, label }) => (
-        <button
-          key={m}
-          type="button"
-          role="radio"
-          aria-checked={mode === m}
-          aria-label={label}
-          title={label}
-          className={styles.button}
-          data-active={mode === m || undefined}
-          onClick={(event) => selectMode(m, event)}
-          suppressHydrationWarning
-        >
-          {m === "light" && <SunIcon />}
-          {m === "dark" && <MoonIcon />}
-        </button>
-      ))}
-    </div>
+    <>
+      <div className={styles.group} role="radiogroup" aria-label="Theme">
+        {visible.map(({ mode: m, label }) => (
+          <button
+            key={m}
+            type="button"
+            role="radio"
+            aria-checked={mode === m}
+            aria-label={label}
+            title={label}
+            className={styles.button}
+            data-active={mode === m || undefined}
+            data-mode={m}
+            onClick={(event) => onSelect(m, event)}
+            suppressHydrationWarning
+          >
+            {m === "light" && <SunIcon />}
+            {m === "dark" && <MoonIcon />}
+            {m === "doom" && <DoomIcon />}
+          </button>
+        ))}
+      </div>
+      {ritual && (
+        <DoomRitual
+          onIgnite={(x, y) => switchTo("doom", x, y)}
+          onDone={() => setRitual(false)}
+        />
+      )}
+      {mode === "doom" && <DoomSeal />}
+      {toast &&
+        createPortal(
+          <div className={styles.toast} role="status" onClick={() => setToast(false)}>
+            <span className={styles.toastKicker}>Easter egg unlocked</span>
+            <span className={styles.toastTitle}>Doomsday Mode</span>
+            <span className={styles.toastBody}>Avengers: Doomsday is out Dec 18. Switch back any time from the theme toggle.</span>
+          </div>,
+          document.body
+        )}
+    </>
   );
 }
 
@@ -144,6 +274,23 @@ function MoonIcon() {
       strokeLinejoin="round"
     >
       <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
+    </svg>
+  );
+}
+
+// An iron faceplate: a faceted shield with two slit eyes.
+function DoomIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 2.5 19.5 6v7.5L12 21.5 4.5 13.5V6Z" />
+      <path d="M7.5 10.5h3M13.5 10.5h3M12 13.5v3" />
     </svg>
   );
 }

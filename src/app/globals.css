@@ -107,6 +107,103 @@
   --shadow-lg: 0 12px 32px color-mix(in srgb, #000000 55%, transparent);
 }
 
+/* — Doomsday theme (hidden easter egg, unlocked in ThemeToggle.tsx) —
+   dark iron surfaces lit by emerald sorcery. Same ramp orientation as the
+   dark theme, so every component picks it up through the tokens. */
+[data-theme="doom"] {
+  --color-bg: #0a0e0c;
+  --color-surface: #101613;
+  --color-text: #e2ebe5;
+  --color-divider: color-mix(in srgb, #7fdcaa 18%, transparent);
+
+  --color-neutral-100: #1c2120;
+  --color-neutral-200: #2c3331;
+  --color-neutral-300: #424b48;
+  --color-neutral-400: #5d6864;
+  --color-neutral-500: #7b8783;
+  --color-neutral-600: #9ba6a2;
+  --color-neutral-700: #bcc5c2;
+  --color-neutral-800: #dbe2df;
+  --color-neutral-900: #f1f5f3;
+
+  --color-accent-100: #062a1a;
+  --color-accent-200: #0a3f27;
+  --color-accent-300: #0f5a37;
+  --color-accent-400: #157a4a;
+  --color-accent-500: #1f9d5f;
+  --color-accent-600: #3ec47e;
+  --color-accent-700: #7fdcaa;
+  --color-accent-800: #bff0d4;
+  --color-accent-900: #e8fbf0;
+  --color-accent: var(--color-accent-600);
+
+  /* gunmetal / forged iron */
+  --color-accent-2-100: #1a1f22;
+  --color-accent-2-200: #2a3135;
+  --color-accent-2-300: #3f484d;
+  --color-accent-2-400: #5a656b;
+  --color-accent-2-500: #78848a;
+  --color-accent-2-600: #9aa5aa;
+  --color-accent-2-700: #bcc5c9;
+  --color-accent-2-800: #dbe2e5;
+  --color-accent-2-900: #f1f5f6;
+  --color-accent-2: var(--color-accent-2-600);
+
+  --shadow-sm: 0 1px 2px color-mix(in srgb, #000 50%, transparent);
+  --shadow-md: 0 3px 10px color-mix(in srgb, #000 55%, transparent), 0 0 12px color-mix(in srgb, #3ec47e 8%, transparent);
+  --shadow-lg: 0 12px 32px color-mix(in srgb, #000 65%, transparent), 0 0 24px color-mix(in srgb, #3ec47e 12%, transparent);
+
+  color-scheme: dark;
+}
+
+/* faint CRT-ish scanlines + iron vignette over everything */
+[data-theme="doom"] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  pointer-events: none;
+  background:
+    repeating-linear-gradient(to bottom, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
+    radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 0, 0.55) 100%);
+}
+
+/* activation surge — a green flash that settles after the ritual */
+[data-doom-surge] body::after {
+  animation: doom-surge 1400ms ease-out both;
+}
+@keyframes doom-surge {
+  0% { background-color: rgba(62, 196, 126, 0.35); }
+  100% { background-color: transparent; }
+}
+
+[data-theme="doom"] :is(h1, h2) {
+  text-shadow:
+    0 0 14px color-mix(in srgb, var(--color-accent) 40%, transparent),
+    0 0 2px color-mix(in srgb, var(--color-accent) 60%, transparent);
+}
+
+/* occasional glitch on the big headings */
+[data-theme="doom"] h1 {
+  animation: doom-glitch 7s steps(1) infinite;
+}
+@keyframes doom-glitch {
+  0%, 94%, 100% { transform: none; }
+  95% {
+    transform: translateX(-2px) skewX(-4deg);
+    text-shadow: 2px 0 #3ec47e, -2px 0 #9aa5aa;
+  }
+  96% {
+    transform: translateX(2px);
+    text-shadow: -3px 0 #3ec47e, 3px 0 #5a656b;
+  }
+  97% { transform: translateX(-1px) skewX(3deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-theme="doom"] h1, [data-doom-surge] body::after { animation: none; }
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 
 html {
@@ -246,6 +343,11 @@ figcaption {
   animation: none;
   mix-blend-mode: normal;
 }
+/* The Doomsday ritual seal is its own group: drawn live above the iris
+   instead of being frozen into the old/new page snapshots. */
+::view-transition-old(doom-ritual) { display: none; }
+::view-transition-new(doom-ritual) { animation: none; }
+::view-transition-group(doom-ritual) { z-index: 1; }
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(root) {
     animation-duration: 0s !important;
