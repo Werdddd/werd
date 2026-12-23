@@ -204,6 +204,64 @@
   [data-theme="doom"] h1, [data-doom-surge] body::after { animation: none; }
 }
 
+/* — Noche Buena theme (seasonal, Dec 1 – Jan 6; see ThemeToggle.tsx) —
+   a pine-green night with cranberry red and parol gold. Same dark ramp
+   orientation, so every component picks it up through the tokens. The
+   snow that settles on the page lives in Snowfall.tsx. */
+[data-theme="xmas"] {
+  --color-bg: #0b1612;
+  --color-surface: #0f1d18;
+  --color-text: #eef3ef;
+  --color-divider: color-mix(in srgb, #e6c67a 18%, transparent);
+
+  --color-neutral-100: #1a2621;
+  --color-neutral-200: #2a3832;
+  --color-neutral-300: #3f4f48;
+  --color-neutral-400: #5a6b64;
+  --color-neutral-500: #788a83;
+  --color-neutral-600: #99aaa3;
+  --color-neutral-700: #bbc8c3;
+  --color-neutral-800: #dbe4e0;
+  --color-neutral-900: #f2f6f4;
+
+  /* cranberry */
+  --color-accent-100: #2e0a0d;
+  --color-accent-200: #4a1015;
+  --color-accent-300: #6e1820;
+  --color-accent-400: #9a222d;
+  --color-accent-500: #c4313d;
+  --color-accent-600: #e5525c;
+  --color-accent-700: #f08a90;
+  --color-accent-800: #f8c1c4;
+  --color-accent-900: #fde9ea;
+  --color-accent: var(--color-accent-600);
+
+  /* parol gold */
+  --color-accent-2-100: #2a2008;
+  --color-accent-2-200: #42330d;
+  --color-accent-2-300: #614b14;
+  --color-accent-2-400: #86681d;
+  --color-accent-2-500: #ad8829;
+  --color-accent-2-600: #d4a943;
+  --color-accent-2-700: #e6c67a;
+  --color-accent-2-800: #f3e1b3;
+  --color-accent-2-900: #fbf4e3;
+  --color-accent-2: var(--color-accent-2-600);
+
+  --shadow-sm: 0 1px 2px color-mix(in srgb, #000 50%, transparent);
+  --shadow-md: 0 3px 10px color-mix(in srgb, #000 55%, transparent), 0 0 12px color-mix(in srgb, #d4a943 6%, transparent);
+  --shadow-lg: 0 12px 32px color-mix(in srgb, #000 65%, transparent), 0 0 24px color-mix(in srgb, #d4a943 10%, transparent);
+
+  color-scheme: dark;
+}
+
+/* warm parol glow on the big headings */
+[data-theme="xmas"] :is(h1, h2) {
+  text-shadow:
+    0 0 18px color-mix(in srgb, var(--color-accent-2) 35%, transparent),
+    0 0 2px color-mix(in srgb, var(--color-accent-2) 45%, transparent);
+}
+
 *, *::before, *::after { box-sizing: border-box; }
 
 html {

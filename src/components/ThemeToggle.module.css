@@ -96,3 +96,15 @@
 @media (prefers-reduced-motion: reduce) {
   .toast { animation: none; }
 }
+
+/* — Noche Buena (seasonal) — the parol glows gold when lit */
+.button[data-mode="xmas"][data-active] {
+  background: var(--color-accent-2-200);
+  color: var(--color-accent-2-800);
+  box-shadow: inset 0 0 10px color-mix(in srgb, var(--color-accent-2) 45%, transparent);
+}
+
+/* sits above the gift in the bottom-right corner */
+.toastRaised {
+  bottom: 110px;
+}

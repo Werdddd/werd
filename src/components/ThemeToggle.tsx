@@ -4,8 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal, flushSync } from "react-dom";
 import styles from "./ThemeToggle.module.css";
 import { DoomRitual, DoomSeal } from "./DoomRitual";
+import { Snowfall } from "./Snowfall";
+import { GiftBox } from "./GiftBox";
 
-type ThemeMode = "light" | "dark" | "doom";
+type ThemeMode = "light" | "dark" | "doom" | "xmas";
 
 const STORAGE_KEY = "theme";
 const UNLOCK_KEY = "doom-unlocked";
@@ -13,8 +15,18 @@ const UNLOCK_KEY = "doom-unlocked";
 const options: { mode: ThemeMode; label: string }[] = [
   { mode: "light", label: "Use light theme" },
   { mode: "dark", label: "Use dark theme" },
+  { mode: "xmas", label: "Use Noche Buena theme" },
   { mode: "doom", label: "Use Doomsday theme" },
 ];
+
+const GREETED_KEY = "xmas-greeted";
+
+// The Filipino Christmas season, trimmed: Dec 1 through Three Kings (Jan 6).
+// Keep in sync with the inline theme script in layout.tsx.
+function isChristmasSeason(now = new Date()) {
+  const m = now.getMonth();
+  return m === 11 || (m === 0 && now.getDate() <= 6);
+}
 
 // Secret ways in: the Konami code, typing "doom", or rapid-tapping the
 // dark-theme button (for touch devices with no keyboard).
@@ -47,7 +59,8 @@ function iris(cx: number, cy: number, radius: number, rotationDeg: number, blade
 // the View Transitions API or motion is unavailable.
 function revealThemeFrom(x: number, y: number, next: ThemeMode) {
   const doom = next === "doom";
-  const blades = doom ? 6 : 9;
+  // Noche Buena opens as a twelve-point snowflake that spins a full sixth.
+  const blades = doom ? 6 : next === "xmas" ? 12 : 9;
   // Inflate past the exact corner distance: a polygon's flat edges fall
   // short of its own vertex radius, so a plain hypot() would clip corners.
   // Fewer blades means flatter edges, so inflate more.
@@ -62,7 +75,7 @@ function revealThemeFrom(x: number, y: number, next: ThemeMode) {
     {
       clipPath: [
         iris(x, y, 0, 0, blades),
-        iris(x, y, radius, doom ? 150 : 55, blades),
+        iris(x, y, radius, doom ? 150 : next === "xmas" ? 60 : 55, blades),
       ],
     },
     {
@@ -92,6 +105,8 @@ export function ThemeToggle() {
   const [unlocked, setUnlocked] = useState(false);
   const [toast, setToast] = useState(false);
   const [ritual, setRitual] = useState(false);
+  const [season, setSeason] = useState(false);
+  const [greeting, setGreeting] = useState(false);
   const taps = useRef<number[]>([]);
 
   // Read the persisted choice after mount only — the DOM's data-theme
@@ -100,8 +115,19 @@ export function ThemeToggle() {
   // a server/client render mismatch.
   useEffect(() => {
     const stored = localStorage.getItem(STORAGE_KEY);
+    const inSeason = isChristmasSeason();
+    setSeason(inSeason);
     if (stored === "light" || stored === "dark" || stored === "doom") {
       setMode(stored);
+    } else if (inSeason) {
+      // No saved choice (or a stale "xmas" from last season, which the
+      // inline script also ignores): the season picks Noche Buena.
+      setMode("xmas");
+      applyTheme("xmas");
+      if (localStorage.getItem(GREETED_KEY) !== String(new Date().getFullYear())) {
+        localStorage.setItem(GREETED_KEY, String(new Date().getFullYear()));
+        setGreeting(true);
+      }
     }
     if (stored === "doom" || localStorage.getItem(UNLOCK_KEY) === "1") {
       setUnlocked(true);
@@ -185,6 +211,12 @@ export function ThemeToggle() {
     return () => window.clearTimeout(id);
   }, [toast]);
 
+  useEffect(() => {
+    if (!greeting) return;
+    const id = window.setTimeout(() => setGreeting(false), 7000);
+    return () => window.clearTimeout(id);
+  }, [greeting]);
+
   function onSelect(next: ThemeMode, event: React.MouseEvent<HTMLButtonElement>) {
     const { clientX: x, clientY: y } = event;
 
@@ -202,7 +234,9 @@ export function ThemeToggle() {
     else switchTo(next, x, y);
   }
 
-  const visible = options.filter((o) => o.mode !== "doom" || unlocked);
+  const visible = options.filter(
+    (o) => (o.mode !== "doom" || unlocked) && (o.mode !== "xmas" || season)
+  );
 
   return (
     <>
@@ -223,6 +257,7 @@ export function ThemeToggle() {
           >
             {m === "light" && <SunIcon />}
             {m === "dark" && <MoonIcon />}
+            {m === "xmas" && <ParolIcon />}
             {m === "doom" && <DoomIcon />}
           </button>
         ))}
@@ -234,6 +269,17 @@ export function ThemeToggle() {
         />
       )}
       {mode === "doom" && <DoomSeal />}
+      {mode === "xmas" && <Snowfall />}
+      {mode === "xmas" && <GiftBox />}
+      {greeting &&
+        createPortal(
+          <div className={`${styles.toast} ${styles.toastRaised}`} role="status" onClick={() => setGreeting(false)}>
+            <span className={styles.toastKicker}>Maligayang Pasko</span>
+            <span className={styles.toastTitle}>Noche Buena Mode</span>
+            <span className={styles.toastBody}>Snow is settling on everything here. Brush it off with your cursor, or press and hold to pack a snowball and throw it. There's a gift in the corner, too.</span>
+          </div>,
+          document.body
+        )}
       {toast &&
         createPortal(
           <div className={styles.toast} role="status" onClick={() => setToast(false)}>
@@ -274,6 +320,23 @@ function MoonIcon() {
       strokeLinejoin="round"
     >
       <path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5Z" />
+    </svg>
+  );
+}
+
+// A parol: the Filipino star lantern, with its two trailing tassels.
+function ParolIcon() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+    >
+      <path d="M12 2.5l2.35 4.76 5.25.77-3.8 3.7.9 5.23L12 14.5l-4.7 2.46.9-5.23-3.8-3.7 5.25-.77Z" />
+      <path d="M9.5 16.5 8 21.5M14.5 16.5l1.5 5" />
     </svg>
   );
 }

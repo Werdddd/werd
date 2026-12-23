@@ -1,0 +1,123 @@
+/* Bottom-right, riding on the snow drift: Snowfall sets --snow-depth. */
+.corner {
+  position: fixed;
+  right: 28px;
+  bottom: 0;
+  z-index: 999;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 10px;
+  transform: translateY(calc(-1 * var(--snow-depth, 0px)));
+  transition: transform 800ms ease-out;
+  pointer-events: none;
+}
+
+.gift {
+  pointer-events: auto;
+  width: 56px;
+  height: 52px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  animation: gift-wiggle 6s ease-in-out 3s infinite;
+}
+.gift svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.gift:hover,
+.gift:focus-visible {
+  animation: gift-shake 500ms ease-in-out infinite;
+}
+.gift:focus-visible {
+  outline: 2px solid var(--color-accent-2);
+  outline-offset: 4px;
+}
+
+.lid {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  transition: transform 450ms cubic-bezier(0.3, 1.6, 0.5, 1);
+}
+.gift[data-open] {
+  animation: none;
+}
+.gift[data-open] .lid {
+  transform: translate(-6px, -16px) rotate(-24deg);
+}
+
+.note {
+  pointer-events: auto;
+  max-width: 260px;
+  padding: 14px 16px 12px;
+  background: var(--color-surface);
+  color: var(--color-text);
+  border: 1px solid var(--color-accent-2);
+  box-shadow:
+    0 0 0 1px color-mix(in srgb, var(--color-accent-2) 25%, transparent),
+    0 0 28px color-mix(in srgb, var(--color-accent-2) 30%, transparent),
+    var(--shadow-lg);
+  transform-origin: 90% 100%;
+  animation: note-pop 500ms cubic-bezier(0.3, 1.5, 0.5, 1) both;
+}
+.kicker {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--color-accent-2);
+}
+.text {
+  margin: 6px 0 10px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.actions {
+  display: flex;
+  gap: 8px;
+}
+.action {
+  padding: 4px 10px;
+  font: inherit;
+  font-size: 12px;
+  color: var(--color-text);
+  background: transparent;
+  border: 1px solid var(--color-divider);
+  cursor: pointer;
+}
+.action:hover {
+  border-color: var(--color-accent-2);
+  color: var(--color-accent-2-800);
+}
+
+@keyframes gift-wiggle {
+  0%, 90%, 100% { transform: rotate(0); }
+  92% { transform: rotate(-6deg); }
+  94% { transform: rotate(5deg); }
+  96% { transform: rotate(-3deg); }
+}
+@keyframes gift-shake {
+  0%, 100% { transform: rotate(0); }
+  25% { transform: rotate(-5deg); }
+  75% { transform: rotate(5deg); }
+}
+@keyframes note-pop {
+  from { opacity: 0; transform: translateY(16px) scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 560px) {
+  .corner { right: 16px; }
+  .gift { width: 46px; height: 43px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .corner { transition: none; }
+  .gift, .gift:hover, .gift:focus-visible { animation: none; }
+  .lid { transition: none; }
+  .note { animation: none; }
+}

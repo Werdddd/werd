@@ -21,6 +21,30 @@
   opacity: 1;
 }
 
+/* — Noche Buena portrait — at rest, just the theme; a live switch plays
+   the snow-drift transition below. */
+.santa {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+:global([data-theme="xmas"]) .santa {
+  opacity: 1;
+}
+
+/* — snow-drift transition — the snow itself is drawn on .snow by
+   portraitSnow.ts; data-drift only holds the old portrait in place until
+   the photo is fully buried. */
+.snow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.portrait[data-drift="in"] .santa { opacity: 0; }
+.portrait[data-drift="out"] .santa { opacity: 1; }
+
 .slices,
 .ghost,
 .glow {
